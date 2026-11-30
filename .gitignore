@@ -1,0 +1,7 @@
+node_modules
+dist
+.reanimate
+*.local
+*.mp4
+*.tsbuildinfo
+implementation_plan.md
