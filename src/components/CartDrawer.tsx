@@ -4,24 +4,22 @@ import {
   Gift,
   Minus,
   Plus,
+  ShoppingBag,
   Trash2,
   Truck,
   X,
 } from 'lucide-react';
-import { formatBRL, type FlavorData } from '../data/products';
+import {
+  FLAVORS,
+  formatBRL,
+  SHOP_PRODUCTS,
+  type FlavorData,
+} from '../data/products';
 
 export interface CartEntry {
   uid: string;
-  type: 'box' | 'kit3';
-  title: string;
-  subtitle: string;
-  image: string;
-  originalPrice: number;
-  unitPrice: number;
-  savings: number;
-  boxesPerQty: number;
+  product: FlavorData;
   qty: number;
-  kitFlavors?: string[];
 }
 
 interface CartDrawerProps {
@@ -31,9 +29,39 @@ interface CartDrawerProps {
   onClose: () => void;
   onUpdateQty: (uid: string, delta: number) => void;
   onRemove: (uid: string) => void;
+  onQuickAdd: (product: FlavorData) => void;
   onCheckout: () => void;
   onResetOrder: () => void;
 }
+
+/**
+ * Stylized 3-mini-bar pack icon with flavor-colored "NATUREBARR / 12 UND" tray ribbon
+ */
+const MiniBoxThumb: React.FC<{ product: FlavorData; compact?: boolean }> = ({
+  product,
+  compact = false,
+}) => {
+  const barImgs = product.isSortida
+    ? [FLAVORS[0].bar3dImg, FLAVORS[1].bar3dImg, FLAVORS[2].bar3dImg]
+    : [product.bar3dImg, product.bar3dImg, product.bar3dImg];
+
+  return (
+    <div className={`nb-minibox ${compact ? 'is-compact' : ''}`}>
+      <div className="nb-minibox-bars">
+        {barImgs.map((src, i) => (
+          <img key={i} src={src} alt="" className="nb-minibox-bar" draggable={false} />
+        ))}
+      </div>
+      <div
+        className="nb-minibox-tray"
+        style={{ backgroundColor: product.trayColor }}
+      >
+        <span className="nb-minibox-brand">NATUREBARR</span>
+        <span className="nb-minibox-count">12 UND</span>
+      </div>
+    </div>
+  );
+};
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({
   open,
@@ -42,17 +70,34 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onClose,
   onUpdateQty,
   onRemove,
+  onQuickAdd,
   onCheckout,
   onResetOrder,
 }) => {
-  const totalBoxes = items.reduce((s, it) => s + it.boxesPerQty * it.qty, 0);
-  const subtotal = items.reduce((s, it) => s + it.unitPrice * it.qty, 0);
-  const totalSavings = items.reduce((s, it) => s + it.savings * it.qty, 0);
+  const totalBoxes = items.reduce((s, it) => s + it.qty, 0);
+  const subtotal = items.reduce(
+    (s, it) => s + it.product.promoPrice * it.qty,
+    0
+  );
+  const originalSubtotal = items.reduce(
+    (s, it) => s + it.product.boxPrice * it.qty,
+    0
+  );
+  const totalSavings = Math.max(0, originalSubtotal - subtotal);
 
   const freeShippingPct = Math.min(100, Math.round((totalBoxes / 2) * 100));
   const freeGiftPct = Math.min(100, Math.round((totalBoxes / 3) * 100));
   const hasFreeShipping = totalBoxes >= 2;
   const hasFreeGift = totalBoxes >= 3;
+
+  // Pick up to 2 products not currently in the cart for "LEVE JUNTO!" upsell
+  const inCartIds = new Set(items.map((it) => it.product.id));
+  const upsellCandidates = SHOP_PRODUCTS.filter((p) => !inCartIds.has(p.id));
+  const upsellItems = (
+    upsellCandidates.length >= 2
+      ? upsellCandidates
+      : [...upsellCandidates, ...SHOP_PRODUCTS.filter((p) => inCartIds.has(p.id))]
+  ).slice(0, 2);
 
   return (
     <>
@@ -81,7 +126,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           </button>
         </div>
 
-        {/* Frete grátis (2 caixas) + Brinde exclusivo BLACK (3 caixas) progress bars */}
+        {/* Frete grátis (2 caixas) + Brinde exclusivo BLACK (3 caixas) */}
         <div className="nb-drawer-perks">
           <div className="nb-perk-row">
             <div className="nb-perk-head">
@@ -157,71 +202,95 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         ) : (
           <>
             <div className="nb-drawer-list">
-              {items.map((item) => (
-                <div key={item.uid} className="nb-drawer-item">
-                  <div className="nb-drawer-thumb">
-                    <img src={item.image} alt={item.title} />
-                    <span className="nb-drawer-box-tag">12 UND</span>
-                  </div>
-                  <div className="nb-drawer-info">
-                    <div className="nb-drawer-item-top">
-                      <h4>{item.title}</h4>
-                      <span className="nb-drawer-price">
-                        {formatBRL(item.unitPrice * item.qty)}
-                      </span>
-                    </div>
-                    <p className="nb-drawer-sub">{item.subtitle}</p>
-                    <div className="nb-drawer-unit-prices">
-                      <span>{formatBRL(item.unitPrice)}</span>
-                      {item.originalPrice > item.unitPrice && (
-                        <del>{formatBRL(item.originalPrice)}</del>
-                      )}
-                    </div>
-                    {item.kitFlavors && (
-                      <div className="nb-drawer-tags">
-                        {item.kitFlavors.map((f, i) => (
-                          <span key={i} className="nb-drawer-tag">
-                            {f}
-                          </span>
-                        ))}
+              {items.map((item) => {
+                const p = item.product;
+                const title = p.isSortida
+                  ? 'YES PROTEIN Sortida (12 und)'
+                  : `YES PROTEIN ${p.shortName} (12 und)`;
+                return (
+                  <div key={item.uid} className="nb-drawer-item">
+                    <MiniBoxThumb product={p} />
+                    <div className="nb-drawer-info">
+                      <div className="nb-drawer-item-top">
+                        <h4>{title}</h4>
+                        <span className="nb-drawer-price">
+                          {formatBRL(p.promoPrice * item.qty)}
+                        </span>
                       </div>
-                    )}
-                    <div className="nb-drawer-item-bottom">
-                      <div className="nb-qty-ctrl">
+                      <p className="nb-drawer-sub">Black Friday</p>
+                      <div className="nb-drawer-unit-prices">
+                        <span>{formatBRL(p.promoPrice)}</span>
+                        <del>{formatBRL(p.boxPrice)}</del>
+                      </div>
+                      <div className="nb-drawer-item-bottom">
+                        <div className="nb-qty-ctrl">
+                          <button
+                            type="button"
+                            onClick={() => onUpdateQty(item.uid, -1)}
+                            aria-label="Diminuir quantidade"
+                          >
+                            <Minus size={12} />
+                          </button>
+                          <span>{item.qty}</span>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateQty(item.uid, 1)}
+                            aria-label="Aumentar quantidade"
+                          >
+                            <Plus size={12} />
+                          </button>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => onUpdateQty(item.uid, -1)}
-                          aria-label="Diminuir quantidade"
+                          className="nb-drawer-del"
+                          onClick={() => onRemove(item.uid)}
+                          aria-label="Remover item"
                         >
-                          <Minus size={12} />
-                        </button>
-                        <span>{item.qty}</span>
-                        <button
-                          type="button"
-                          onClick={() => onUpdateQty(item.uid, 1)}
-                          aria-label="Aumentar quantidade"
-                        >
-                          <Plus size={12} />
+                          <Trash2 size={15} />
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        className="nb-drawer-del"
-                        onClick={() => onRemove(item.uid)}
-                        aria-label="Remover item"
-                      >
-                        <Trash2 size={15} />
-                      </button>
                     </div>
                   </div>
+                );
+              })}
+
+              {/* LEVE JUNTO! upsell strip */}
+              <div className="nb-upsell-wrap">
+                <div className="nb-upsell-banner">LEVE JUNTO!</div>
+                <div className="nb-upsell-grid">
+                  {upsellItems.map((u) => {
+                    const compactName =
+                      u.id === 'frutas-vermelhas'
+                        ? 'Frutas Verm.'
+                        : u.id === 'torta-de-maca'
+                        ? 'Torta Maçã'
+                        : u.shortName;
+                    return (
+                      <div key={u.id} className="nb-upsell-card">
+                        <MiniBoxThumb product={u} compact />
+                        <div className="nb-upsell-meta">
+                          <strong>{compactName}</strong>
+                          <span>{formatBRL(u.promoPrice)}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="nb-upsell-add"
+                          onClick={() => onQuickAdd(u)}
+                          aria-label={`Adicionar ${u.shortName}`}
+                        >
+                          <ShoppingBag size={14} strokeWidth={2.1} />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
+              </div>
             </div>
 
             <div className="nb-drawer-foot">
               {totalSavings > 0 && (
                 <div className="nb-drawer-meta-row is-saving">
-                  <span>Desconto Black (20% OFF)</span>
+                  <span>Desconto Black Friday</span>
                   <span>−{formatBRL(totalSavings)}</span>
                 </div>
               )}
@@ -253,43 +322,3 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     </>
   );
 };
-
-export function createBoxCartEntry(product: FlavorData): CartEntry {
-  const promo = Number((product.boxPrice * 0.8).toFixed(2));
-  const saved = Number((product.boxPrice - promo).toFixed(2));
-  return {
-    uid: `box-${product.id}`,
-    type: 'box',
-    title: product.isSortida
-      ? 'YES PROTEIN Sortida (12 und)'
-      : `YES PROTEIN ${product.shortName} (12 und)`,
-    subtitle: 'Black Nature · 20% OFF',
-    image: product.boxImg,
-    originalPrice: product.boxPrice,
-    unitPrice: promo,
-    savings: saved,
-    boxesPerQty: 1,
-    qty: 1,
-  };
-}
-
-export function createKitCartEntry(slots: FlavorData[]): CartEntry {
-  const names = slots.map((s) => s.shortName);
-  const uid = `kit-${slots.map((s) => s.id).sort().join('+')}`;
-  const raw = slots.reduce((s, x) => s + x.boxPrice, 0);
-  const promo = Number((raw * 0.8).toFixed(2));
-  const discount = Number((raw - promo).toFixed(2));
-  return {
-    uid,
-    type: 'kit3',
-    title: 'Kit 3 Caixas Yes Protein (36 und)',
-    subtitle: 'Black Nature · 20% OFF + Brinde',
-    image: slots[0].boxImg,
-    originalPrice: Number(raw.toFixed(2)),
-    unitPrice: promo,
-    savings: discount,
-    boxesPerQty: 3,
-    qty: 1,
-    kitFlavors: names,
-  };
-}

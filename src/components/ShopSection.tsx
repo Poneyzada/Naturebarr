@@ -67,7 +67,7 @@ export const ShopSection: React.FC<ShopSectionProps> = ({
       <div className="nb-shop-grid">
         {SHOP_PRODUCTS.map((product) => {
           const isLive = !product.isSortida && product.index === activeFlavor;
-          const promoPrice = Number((product.boxPrice * 0.8).toFixed(2));
+          const promoPrice = product.promoPrice;
 
           return (
             <article

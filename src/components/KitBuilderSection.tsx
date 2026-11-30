@@ -76,9 +76,7 @@ export const KitBuilderSection: React.FC<KitBuilderSectionProps> = ({
 
   const filledItems = slots.filter((s): s is FlavorData => s !== null);
   const isFull = filledItems.length === 3;
-  const rawTotal = filledItems.reduce((sum, item) => sum + item.boxPrice, 0);
-  const discountAmount = isFull ? rawTotal * 0.2 : 0;
-  const kitPrice = isFull ? Math.max(0, rawTotal - discountAmount) : rawTotal;
+  const kitPrice = filledItems.reduce((sum, item) => sum + item.promoPrice, 0);
 
   const handlePickProduct = (product: FlavorData) => {
     const emptyIdx = slots.findIndex((s) => s === null);

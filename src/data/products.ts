@@ -24,6 +24,8 @@ export interface FlavorData {
   ingredients: string;
   allergens: string;
   boxPrice: number;
+  promoPrice: number;
+  trayColor: string;
   unitCount: number;
   barcode: string;
   isSortida?: boolean;
@@ -57,6 +59,8 @@ export const FLAVORS: FlavorData[] = [
       'Manteiga de amendoim, aveia sem glúten, whey protein isolado, sementes de girassol, mel, amêndoas laminadas e coco ralado.',
     allergens: 'CONTÉM AMENDOIM E AMÊNDOAS. SEM LACTOSE. NÃO CONTÉM GLÚTEN.',
     boxPrice: 132.89,
+    promoPrice: 106.32,
+    trayColor: '#8d5b24',
     unitCount: 12,
     barcode: '7 898 7124 0018 4',
   },
@@ -87,6 +91,8 @@ export const FLAVORS: FlavorData[] = [
       'Manteiga de amendoim, aveia sem glúten, cranberry desidratado, whey protein isolado, sementes de girassol, amêndoas, coco ralado e mel.',
     allergens: 'CONTÉM AMENDOIM E AMÊNDOAS. SEM LACTOSE. NÃO CONTÉM GLÚTEN.',
     boxPrice: 132.89,
+    promoPrice: 106.32,
+    trayColor: '#9c2343',
     unitCount: 12,
     barcode: '7 898 7124 0025 2',
   },
@@ -117,6 +123,8 @@ export const FLAVORS: FlavorData[] = [
       'Manteiga de amendoim, aveia sem glúten, whey protein isolado, maçã desidratada em pedaços, sementes de girassol, canela em pó e mel.',
     allergens: 'CONTÉM AMENDOIM. SEM LACTOSE. NÃO CONTÉM GLÚTEN.',
     boxPrice: 132.89,
+    promoPrice: 106.32,
+    trayColor: '#527828',
     unitCount: 12,
     barcode: '7 898 7124 0032 0',
   },
@@ -147,6 +155,8 @@ export const FLAVORS: FlavorData[] = [
       'Manteiga de amendoim, aveia sem glúten, chocolate 55% cacau, whey protein isolado, coco ralado, sementes de girassol, abóbora, mel e chia.',
     allergens: 'CONTÉM AMENDOIM. SEM LACTOSE. NÃO CONTÉM GLÚTEN.',
     boxPrice: 132.89,
+    promoPrice: 106.32,
+    trayColor: '#543523',
     unitCount: 12,
     barcode: '7 898 7124 0049 8',
   },
@@ -179,6 +189,8 @@ export const CAIXA_SORTIDA: FlavorData = {
     '3x Amendoim, 3x Frutas Vermelhas, 3x Torta de Maçã e 3x Chocolate. Todas com Whey Protein Isolado, adoçadas com mel, sem lactose e sem glúten.',
   allergens: 'CONTÉM AMENDOIM E AMÊNDOAS. SEM LACTOSE. NÃO CONTÉM GLÚTEN.',
   boxPrice: 139.0,
+  promoPrice: 111.2,
+  trayColor: '#67a12b',
   unitCount: 12,
   barcode: '7 898 7124 0056 6',
   isSortida: true,

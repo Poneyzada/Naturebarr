@@ -11,12 +11,7 @@ import { HeroSection } from './components/HeroSection';
 import { InsideSection } from './components/InsideSection';
 import { ShopSection } from './components/ShopSection';
 import { KitBuilderSection } from './components/KitBuilderSection';
-import {
-  CartDrawer,
-  createBoxCartEntry,
-  createKitCartEntry,
-  type CartEntry,
-} from './components/CartDrawer';
+import { CartDrawer, type CartEntry } from './components/CartDrawer';
 
 interface FlyingItem {
   id: number;
@@ -548,17 +543,27 @@ export default function App() {
     [reducedMotion, triggerCartPulse]
   );
 
-  const handleAddBox = (product: FlavorData, sourceEl: HTMLElement | null) => {
-    const entry = createBoxCartEntry(product);
+  const addProductsToCart = useCallback((products: FlavorData[]) => {
     setCartItems((prev) => {
-      const existing = prev.find((i) => i.uid === entry.uid);
-      if (existing) {
-        return prev.map((i) =>
-          i.uid === entry.uid ? { ...i, qty: i.qty + 1 } : i
-        );
+      const next = [...prev];
+      for (const product of products) {
+        const uid = `box-${product.id}`;
+        const existingIdx = next.findIndex((i) => i.uid === uid);
+        if (existingIdx >= 0) {
+          next[existingIdx] = {
+            ...next[existingIdx],
+            qty: next[existingIdx].qty + 1,
+          };
+        } else {
+          next.push({ uid, product, qty: 1 });
+        }
       }
-      return [...prev, entry];
+      return next;
     });
+  }, []);
+
+  const handleAddBox = (product: FlavorData, sourceEl: HTMLElement | null) => {
+    addProductsToCart([product]);
     launchFlyToCart([{ src: product.bar3dImg, el: sourceEl, delay: 0 }]);
   };
 
@@ -566,16 +571,7 @@ export default function App() {
     slots: FlavorData[],
     slotEls: (HTMLElement | null)[]
   ) => {
-    const entry = createKitCartEntry(slots);
-    setCartItems((prev) => {
-      const existing = prev.find((i) => i.uid === entry.uid);
-      if (existing) {
-        return prev.map((i) =>
-          i.uid === entry.uid ? { ...i, qty: i.qty + 1 } : i
-        );
-      }
-      return [...prev, entry];
-    });
+    addProductsToCart(slots);
     launchFlyToCart(
       slots.map((s, i) => ({
         src: s.bar3dImg,
@@ -603,7 +599,7 @@ export default function App() {
     setCartItems([]);
   };
 
-  const totalCartUnits = cartItems.reduce((sum, i) => sum + i.boxesPerQty * i.qty, 0);
+  const totalCartUnits = cartItems.reduce((sum, i) => sum + i.qty, 0);
 
   return (
     <div className="nb-app">
@@ -696,6 +692,10 @@ export default function App() {
         onClose={() => setCartOpen(false)}
         onUpdateQty={handleUpdateQty}
         onRemove={handleRemoveCartItem}
+        onQuickAdd={(p) => {
+          addProductsToCart([p]);
+          triggerCartPulse();
+        }}
         onCheckout={handleCheckout}
         onResetOrder={() => {
           setOrderConfirmed(null);
